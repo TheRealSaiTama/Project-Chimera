@@ -1,0 +1,36 @@
+version: '3.8'
+services:
+  email_validator_service:
+    build: ./email_validator_service
+    container_name: email_validator_service
+    ports:
+      - "5000:5000"
+    networks:
+      - appnet
+
+  email_validator:
+    build: ./email_validator
+    container_name: email_validator
+    ports:
+      - "5001:5000"
+    networks:
+      - appnet
+
+  notifier:
+    build: ./notifier
+    container_name: notifier
+    ports:
+      - "8000:8000"
+    networks:
+      - appnet
+
+  todo_service:
+    build: ./todo_service
+    container_name: todo_service
+    ports:
+      - "5002:5000"
+    networks:
+      - appnet
+
+networks:
+  appnet:
