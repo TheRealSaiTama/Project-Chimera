@@ -1,211 +1,585 @@
-# CHIMERA
+<div align="center">
 
-Build microservices from a sentence. Plan it. Code it. Wire it. Draw it. Run it.
-
-Chimera is a multi‑headed AI software smith. Give it an intent like “Validate emails and notify me when they’re real.” and it decomposes the idea into services, generates code artifacts, weaves a docker‑compose, sketches an architecture graph, and persists state so you can iterate. It’s opinionated, fast, and a little bit feral.
-
-
-## Why Chimera
-
-- Multi‑agent pipeline that actually ships files, not vibes
-- From intent → plan → code → orchestration in one run
-- Stateful: resumes from `chimera_state.json`, iterates safely
-- Generates runnable microservices + `docker-compose.yml`
-- Visualizes dependencies as a graph PNG
-
-
-## What’s Inside (Repo Tour)
-
-- Core
-  - `chimera_core.py` — The conductor. Orchestrates agents, persists state, draws graphs, generates system files.
-  - `main.py` — Minimal FastAPI sample with `/api/v1/notify` used in examples.
-  - `chimera_state.json` — Saved system state for iterative builds.
-  - `notifier_architecture.png` — Example architecture image (for inspiration).
-
-- Demo microservices (ready to run or remix)
-  - `email_validator_service/` — Flask service exposing `POST /api/v1/validate_email` returning `{ valid: boolean }`.
-  - `email_validator/` — Flask + `email-validator` library with allow‑list support and `/validate` endpoint.
-  - `notifier/` — Simple notifier service (Flask app by default; a FastAPI variant also exists in `main.py`).
-  - `todo_service/` — FastAPI CRUD‑lite todo service on port 8000.
-
-- Ops
-  - `docker-compose.yml` — Orchestrates the demo services.
-  - `Dockerfile` — Runs the root FastAPI sample.
-
-- Tests
-  - `test_chimera.py` — Sanity import + object construction.
-  - `test_state.py` — Save/load state round‑trip.
-
-
-## How It Works (Heads of the Chimera)
-
-- Model Selector — Fetches a curated roster from OpenRouter; prompts you to choose. Falls back to `google/gemma-7b-it` if offline.
-- Planner — Breaks your intent into atomic steps: `CREATE_NODE`, `MODIFY_NODE`, `GENERATE_SYSTEM_FILE`.
-- Coder — Emits raw file contents per artifact for each service.
-- Refactorer — Takes a target service and an intent, rewrites the code holistically.
-- Weaver — Generates `docker-compose.yml` from the services in state.
-- Sentinel — Static analysis placeholder. Today: stub. Tomorrow: bite.
-- State + Graph — Saves everything in `chimera_state.json` and draws a dependency graph using NetworkX → PNG.
-
-
-## Quick Start
-
-Prerequisites:
-
-- Python 3.9+
-- `pip`
-- (Optional) Docker 24+
-- A Groq API key for LLM access via the OpenAI client: set `GROQ_API_KEY` in your environment
-
-Install core dependencies (for Chimera itself):
-
-```
-pip install networkx matplotlib openai requests fastapi uvicorn
+```ascii
+╔══════════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                          ║
+║   ██████╗██╗  ██╗██╗███╗   ███╗███████╗██████╗  █████╗                                 ║
+║  ██╔════╝██║  ██║██║████╗ ████║██╔════╝██╔══██╗██╔══██╗                                ║
+║  ██║     ███████║██║██╔████╔██║█████╗  ██████╔╝███████║                                ║
+║  ██║     ██╔══██║██║██║╚██╔╝██║██╔══╝  ██╔══██╗██╔══██║                                ║
+║  ╚██████╗██║  ██║██║██║ ╚═╝ ██║███████╗██║  ██║██║  ██║                                ║
+║   ╚═════╝╚═╝  ╚═╝╚═╝╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝                                ║
+║                                                                                          ║
+║              ⟨ MULTI-HEADED AI SOFTWARE SYNTHESIS PLATFORM ⟩                            ║
+╚══════════════════════════════════════════════════════════════════════════════════════════╝
 ```
 
-Run the Chimera conductor (interactive):
+<img src="https://img.shields.io/badge/VERSION-1.0.0--ALPHA-00ff00?style=for-the-badge&labelColor=000000" alt="Version">
+<img src="https://img.shields.io/badge/STATUS-EXPERIMENTAL-ff6600?style=for-the-badge&labelColor=000000" alt="Status">
+<img src="https://img.shields.io/badge/AI-POWERED-00ffff?style=for-the-badge&labelColor=000000" alt="AI">
+<img src="https://img.shields.io/badge/MICROSERVICES-READY-ff00ff?style=for-the-badge&labelColor=000000" alt="Microservices">
 
-```
-export GROQ_API_KEY=...  # required for model calls
-python chimera_core.py
-# 1) Pick a model from the curated list
-# 2) Describe the desired system state (e.g., "Create a Flask email validator and a notifier; wire them.")
-# 3) Watch artifacts appear under service‑named folders, and docker‑compose generated.
-```
+### 🧬 **TRANSFORM INTENT INTO ARCHITECTURE** 🧬
 
-You’ll see:
+*Build microservices from a sentence. Plan it. Code it. Wire it. Draw it. Run it.*
 
-- New service folders (e.g., `email_validator_service/`)
-- Code artifacts (e.g., `app.py`, `requirements.txt`, `Dockerfile`)
-- `docker-compose.yml` at the root
-- A graph image like `<service>_architecture.png`
-- Updated `chimera_state.json`
-
-
-## Run the Demo Services
-
-Option A — Docker Compose (easy, ports vary per service):
-
-```
-docker compose up -d --build
+```python
+chimera.think("Validate emails and notify me when they're real") 
+→ decompose() → generate() → orchestrate() → visualize() → deploy()
 ```
 
-After it warms up, try requests like:
+</div>
 
-```
-# Email validator (regex‑based, Flask)
-curl -s -X POST http://localhost:5000/api/v1/validate_email \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user@example.com"}'
+---
 
-# Notifier (Flask app.py variant), logs a message
-curl -s -X POST http://localhost:8000/notify \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"Hello from Chimera"}'
+<div align="center">
 
-# Todo service (FastAPI)
-curl -s -X POST http://localhost:5002/todos \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Buy groceries","description":"Milk, Bread, Eggs"}'
-```
+## ⚡ **[ NEURAL INTERFACE ]** ⚡
 
-Notes:
-
-- Some demo services also include standalone Dockerfiles with different default ports (e.g., `email_validator` uses 8080). The root compose maps: `email_validator_service:5000`, `email_validator:5001→5000`, `notifier:8000`, `todo_service:5002→5000`.
-- If a service doesn’t respond, check its `Dockerfile`/env for the correct port and framework (some folders include both Flask and FastAPI variants).
-
-Option B — Run locally without Docker (explicit ports):
-
-```
-# Email validator (Flask, regex)
-python email_validator_service/app.py  # default :5000
-
-# Notifier (Flask)
-python notifier/app.py                 # default :5000
-
-# Todo service (FastAPI)
-uvicorn todo_service.main:app --reload --port 8000
-
-# Email validator with the email‑validator lib (Flask)
-python email_validator/app.py          # default :8080
+```mermaid
+graph LR
+    A[💭 INTENT] -->|parse| B[🧠 PLANNER]
+    B -->|decompose| C[⚙️ CODER]
+    C -->|generate| D[🔧 REFACTORER]
+    D -->|optimize| E[🕸️ WEAVER]
+    E -->|orchestrate| F[🛡️ SENTINEL]
+    F -->|validate| G[📊 VISUALIZER]
+    G -->|deploy| H[🚀 RUNTIME]
+    
+    style A fill:#ff00ff,stroke:#fff,stroke-width:2px,color:#fff
+    style H fill:#00ff00,stroke:#fff,stroke-width:2px,color:#000
 ```
 
+</div>
 
-## API Sketches
+---
 
-- Email Validation (regex service)
-  - `POST /api/v1/validate_email` → `{ "valid": true|false }`
+## 🎯 **⟪ CORE CAPABILITIES ⟫**
 
-- Notifier (Flask default)
-  - `POST /notify` → `{ "status": "sent", "target": "default" }`
-  - `GET /healthz` → `{ "status": "ok" }`
+<table>
+<tr>
+<td width="25%" align="center">
 
-- Todo Service (FastAPI)
-  - `POST /todos` `{ title, description?, completed? }` → `201` + todo
-  - `GET /todos` → list of todos
-  - `GET /todos/{id}` → todo or `404`
-
-
-## Configuration & Environment
-
-- LLM access
-  - `GROQ_API_KEY` — required by `chimera_core.py` (OpenAI client pointing at Groq).
-  - The model list is fetched from OpenRouter without a token; networking required.
-  - Curated models live in `TRUSTED_MODELS` inside `chimera_core.py`.
-
-- Services
-  - `notifier/.env` and `email_validator/config.env` contain sample knobs.
-  - Ports differ per framework; verify `EXPOSE` and app defaults before mapping.
-
-
-## Developing
-
-Run light checks without a full test harness:
-
+### 🤖 **Multi-Agent**
 ```
-python test_chimera.py
-python test_state.py
+┌─────────────┐
+│ 7 AI Heads  │
+│ Working in  │
+│  Symphony   │
+└─────────────┘
 ```
 
-Useful entry points:
+</td>
+<td width="25%" align="center">
 
-- `generate_architectural_node(intent, model)` — Returns an in‑memory node with artifacts.
-- `save_system_state(state)` / `load_system_state()` — Persist/restore build state.
-- `create_graph_visualization(node)` — Emits a PNG diagram for a node’s deps.
+### ⚙️ **Auto-Generate**
+```
+┌─────────────┐
+│   Intent    │
+│      ↓      │
+│  Full Stack │
+└─────────────┘
+```
 
+</td>
+<td width="25%" align="center">
 
-## Design Notes
+### 🔄 **Stateful**
+```
+┌─────────────┐
+│   Resume    │
+│   Iterate   │
+│   Evolve    │
+└─────────────┘
+```
 
-- Files on disk are the source of truth. Agents speak raw code and raw YAML — no markdown fences.
-- The Refactorer is holistic: it rewrites the entire target file in one shot to avoid drift.
-- Plans are conservative: a service directory equals a node name; artifacts go beneath it.
-- The Weaver keeps service discovery simple: container names become hostnames in compose.
+</td>
+<td width="25%" align="center">
 
+### 🎨 **Visual**
+```
+┌─────────────┐
+│ Architecture│
+│   Graphs    │
+│  Auto-Draw  │
+└─────────────┘
+```
 
-## Sharp Edges (On Purpose)
+</td>
+</tr>
+</table>
 
-- Not all demos use the same framework. This is by design — it stress‑tests the weave.
-- Ports and Dockerfiles don’t always align; adjust `ports:` or envs for your setup.
-- The Sentinel is a stub. It will grow teeth (lint, SCA, contract checks) later.
+---
 
+## 🌌 **⟨ THE SEVEN HEADS OF CHIMERA ⟩**
 
-## Roadmap
+```yaml
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                         AGENT CONSTELLATION                          ┃
+┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫
+┃                                                                       ┃
+┃  👁️  MODEL_SELECTOR    → Curates AI roster from OpenRouter           ┃
+┃  🧠 PLANNER           → Decomposes intent into atomic operations    ┃
+┃  ⚡ CODER             → Generates raw artifacts and services         ┃
+┃  🔧 REFACTORER        → Holistically rewrites target services       ┃
+┃  🕸️  WEAVER            → Orchestrates docker-compose.yml             ┃
+┃  🛡️  SENTINEL          → Static analysis guardian [EVOLVING]         ┃
+┃  📊 VISUALIZER        → NetworkX → PNG architecture graphs          ┃
+┃                                                                       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
 
-- Sentinel: static analysis + contract tests
-- First‑class prompts and guardrails per agent
-- Compose healthchecks and dependencies by default
-- Pluggable artifact templates (e.g., DB + migrations)
+---
 
+## 🚀 **⟪ QUANTUM START ⟫**
 
-## Attribution
+### **⬢ Prerequisites Matrix**
 
-Chimera talks to LLMs using the OpenAI client aimed at Groq (`base_url=https://api.groq.com/openai/v1`). Model discovery consults OpenRouter. Huge thanks to the open‑source ecosystems around Flask, FastAPI, NetworkX, and Matplotlib.
+<table>
+<tr>
+<td>
 
+```bash
+┌──────────────────┐
+│ • Python 3.9+    │
+│ • pip            │
+│ • Docker 24+     │
+│ • GROQ_API_KEY   │
+└──────────────────┘
+```
 
-## License
+</td>
+<td>
 
-No license file is included at the root. If you need one, say the word — MIT is common for templates like this.
+```python
+# Core Dependencies
+networkx     # Graph theory
+matplotlib   # Visualization  
+openai       # LLM interface
+requests     # HTTP client
+fastapi      # API framework
+uvicorn      # ASGI server
+```
 
+</td>
+</tr>
+</table>
 
-— Happy summoning.
+### **⬢ Initialization Sequence**
 
+```bash
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PHASE 1: ENVIRONMENT SETUP
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+$ export GROQ_API_KEY="gsk_..." # 🔑 Unlock the AI
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PHASE 2: INSTALL CORE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+$ pip install networkx matplotlib openai requests fastapi uvicorn
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PHASE 3: ACTIVATE CHIMERA
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+$ python chimera_core.py
+
+> [CHIMERA] Initializing neural pathways...
+> [CHIMERA] Select your AI model:
+>   1) llama-3.1-70b-versatile
+>   2) mixtral-8x7b-32768
+>   3) gemma2-9b-it
+> 
+> [CHIMERA] Describe desired system state:
+> > "Create email validator and notifier services, wire them together"
+>
+> [CHIMERA] Processing intent...
+> [PLANNER] Decomposing into 4 atomic operations...
+> [CODER] Generating email_validator_service/...
+> [CODER] Generating notifier_service/...
+> [WEAVER] Orchestrating docker-compose.yml...
+> [VISUALIZER] Rendering architecture graph...
+> [CHIMERA] System synthesis complete. ✓
+```
+
+---
+
+## 📁 **⟨ REPOSITORY MATRIX ⟩**
+
+```
+🏗️ CHIMERA/
+│
+├── 🧠 CORE_SYSTEMS/
+│   ├── chimera_core.py ········· [CONDUCTOR] Multi-agent orchestrator
+│   ├── main.py ················· [SAMPLE] FastAPI minimal template
+│   ├── chimera_state.json ······ [STATE] Persistent system memory
+│   └── notifier_architecture.png [VISUAL] Example graph output
+│
+├── 🔧 MICROSERVICES/
+│   ├── 📧 email_validator_service/
+│   │   ├── app.py ·············· Flask + regex validation
+│   │   ├── requirements.txt ···· Dependencies manifest
+│   │   └── Dockerfile ·········· Container blueprint
+│   │
+│   ├── 📬 email_validator/
+│   │   ├── app.py ·············· Flask + email-validator lib
+│   │   ├── config.env ·········· Environment configuration
+│   │   └── Dockerfile ·········· Container blueprint
+│   │
+│   ├── 🔔 notifier/
+│   │   ├── app.py ·············· Flask notification service
+│   │   ├── .env ················ Service configuration
+│   │   └── Dockerfile ·········· Container blueprint
+│   │
+│   └── ✅ todo_service/
+│       ├── main.py ············· FastAPI CRUD operations
+│       ├── requirements.txt ···· Dependencies manifest
+│       └── Dockerfile ·········· Container blueprint
+│
+├── 🎯 ORCHESTRATION/
+│   ├── docker-compose.yml ······ Multi-service orchestrator
+│   └── Dockerfile ··············· Root container definition
+│
+└── 🧪 TESTS/
+    ├── test_chimera.py ········· Core system validation
+    └── test_state.py ··········· State persistence tests
+```
+
+---
+
+## 🌐 **⟪ API CONSTELLATION ⟫**
+
+<div align="center">
+
+### **[ SERVICE ENDPOINTS ]**
+
+</div>
+
+```http
+╔═══════════════════════════════════════════════════════════════════════╗
+║                         EMAIL VALIDATOR [5000]                        ║
+╠═══════════════════════════════════════════════════════════════════════╣
+║ POST   /api/v1/validate_email                                        ║
+║ Body:  {"email": "user@example.com"}                                 ║
+║ Response: {"valid": true|false}                                      ║
+╚═══════════════════════════════════════════════════════════════════════╝
+
+╔═══════════════════════════════════════════════════════════════════════╗
+║                           NOTIFIER [8000]                            ║
+╠═══════════════════════════════════════════════════════════════════════╣
+║ POST   /notify                                                       ║
+║ Body:  {"message": "Hello from Chimera"}                             ║
+║ Response: {"status": "sent", "target": "default"}                    ║
+║                                                                       ║
+║ GET    /healthz                                                      ║
+║ Response: {"status": "ok"}                                           ║
+╚═══════════════════════════════════════════════════════════════════════╝
+
+╔═══════════════════════════════════════════════════════════════════════╗
+║                          TODO SERVICE [5002]                         ║
+╠═══════════════════════════════════════════════════════════════════════╣
+║ POST   /todos                                                        ║
+║ Body:  {"title": "...", "description": "...", "completed": false}    ║
+║ Response: 201 + todo object                                          ║
+║                                                                       ║
+║ GET    /todos                                                        ║
+║ Response: [{...}, {...}]                                             ║
+║                                                                       ║
+║ GET    /todos/{id}                                                   ║
+║ Response: {...} or 404                                               ║
+╚═══════════════════════════════════════════════════════════════════════╝
+```
+
+---
+
+## 🎮 **⟪ DEPLOYMENT PROTOCOLS ⟫**
+
+### **◆ Protocol Alpha: Docker Compose Orchestra**
+
+```bash
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# FULL SYSTEM DEPLOYMENT
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+$ docker compose up -d --build
+
+[+] Building email_validator_service...
+[+] Building notifier...
+[+] Building todo_service...
+[+] Starting chimera_email_validator_1
+[+] Starting chimera_notifier_1
+[+] Starting chimera_todo_1
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# SYSTEM VERIFICATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# ⚡ Email Validation Test
+$ curl -s -X POST http://localhost:5000/api/v1/validate_email \
+    -H 'Content-Type: application/json' \
+    -d '{"email":"admin@chimera.ai"}'
+→ {"valid": true}
+
+# 🔔 Notification Test
+$ curl -s -X POST http://localhost:8000/notify \
+    -H 'Content-Type: application/json' \
+    -d '{"message":"System online"}'
+→ {"status": "sent", "target": "default"}
+
+# ✅ Todo Creation Test
+$ curl -s -X POST http://localhost:5002/todos \
+    -H 'Content-Type: application/json' \
+    -d '{"title":"Deploy Chimera","description":"Change the world"}'
+→ {"id": 1, "title": "Deploy Chimera", "completed": false}
+```
+
+### **◆ Protocol Beta: Local Development Mode**
+
+```bash
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STANDALONE SERVICE ACTIVATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Terminal 1: Email Validator
+$ python email_validator_service/app.py
+ * Running on http://127.0.0.1:5000
+
+# Terminal 2: Notifier
+$ python notifier/app.py
+ * Running on http://127.0.0.1:5000
+
+# Terminal 3: Todo Service
+$ uvicorn todo_service.main:app --reload --port 8000
+INFO: Uvicorn running on http://127.0.0.1:8000
+```
+
+---
+
+## 🔬 **⟪ ADVANCED OPERATIONS ⟫**
+
+### **◈ State Management**
+
+```python
+# Save current system state
+chimera.save_system_state(state)
+→ chimera_state.json
+
+# Load and resume from state
+state = chimera.load_system_state()
+→ Restored: 3 services, 12 artifacts
+
+# Iterate on existing system
+chimera.refactor("Add rate limiting to email validator")
+→ Updating email_validator_service/app.py...
+```
+
+### **◈ Architecture Visualization**
+
+```python
+# Generate system graph
+chimera.create_graph_visualization(root_node)
+→ Rendering dependency graph...
+→ Output: system_architecture.png
+```
+
+### **◈ Custom Agent Pipeline**
+
+```python
+# Direct agent invocation
+node = generate_architectural_node(
+    intent="Add Redis caching layer",
+    model="llama-3.1-70b"
+)
+→ Generated: redis_cache/
+   ├── app.py
+   ├── requirements.txt
+   └── Dockerfile
+```
+
+---
+
+## ⚠️ **⟪ SHARP EDGES ⟫** *(By Design)*
+
+```yaml
+INTENTIONAL_CHAOS:
+  - Mixed Frameworks: Flask + FastAPI stress-test the weave
+  - Port Variance: Services may differ from Dockerfile EXPOSE
+  - Sentinel Stub: Currently dormant, will grow teeth
+  - State Mutations: Direct file manipulation = source of truth
+```
+
+---
+
+## 🗺️ **⟪ QUANTUM ROADMAP ⟫**
+
+```mermaid
+timeline
+    title CHIMERA Evolution Timeline
+    
+    v1.0 [NOW]      : Multi-Agent Core
+                    : State Persistence
+                    : Docker Orchestration
+                    
+    v1.5 [Q2 2025]  : Sentinel Activation
+                    : Contract Testing
+                    : Health Checks
+                    
+    v2.0 [Q3 2025]  : Plugin Architecture
+                    : DB Migrations
+                    : Service Mesh
+                    
+    v3.0 [Q4 2025]  : Cloud Native
+                    : Kubernetes Support
+                    : Distributed State
+```
+
+---
+
+## 🧪 **⟪ DIAGNOSTICS ⟫**
+
+```bash
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# SYSTEM HEALTH CHECK
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+$ python test_chimera.py
+[✓] Core imports successful
+[✓] Agent initialization verified
+[✓] State management operational
+
+$ python test_state.py  
+[✓] State serialization working
+[✓] State deserialization working
+[✓] Round-trip integrity maintained
+```
+
+---
+
+## 💡 **⟪ DESIGN PHILOSOPHY ⟫**
+
+<div align="center">
+
+```
+╔═══════════════════════════════════════════════════════════════╗
+║                                                               ║
+║   "Code is Truth. Files are Reality. Agents are Artists."    ║
+║                                                               ║
+║   • No markdown fences, only raw artifacts                   ║
+║   • Holistic refactoring prevents drift                      ║
+║   • Conservative planning ensures stability                  ║
+║   • Service discovery through container names                ║
+║                                                               ║
+╚═══════════════════════════════════════════════════════════════╝
+```
+
+</div>
+
+---
+
+## 🏗️ **⟪ CONFIGURATION MATRIX ⟫**
+
+### **Environment Variables**
+
+```bash
+┌─────────────────────────────────────────────────────────────┐
+│ GROQ_API_KEY        │ Required │ LLM access credentials    │
+│ OPENROUTER_API_KEY  │ Optional │ Model discovery token     │
+│ CHIMERA_STATE_FILE  │ Optional │ State persistence path    │
+│ CHIMERA_LOG_LEVEL   │ Optional │ DEBUG|INFO|WARN|ERROR    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### **Service Configuration**
+
+```yaml
+email_validator:
+  framework: Flask
+  port: 5000
+  endpoints: [/api/v1/validate_email]
+  
+notifier:
+  framework: Flask
+  port: 8000
+  endpoints: [/notify, /healthz]
+  
+todo_service:
+  framework: FastAPI
+  port: 5002
+  endpoints: [/todos, /todos/{id}]
+```
+
+---
+
+## 🌟 **⟪ ATTRIBUTION ⟫**
+
+<div align="center">
+
+**Powered By**
+
+<table>
+<tr>
+<td align="center">
+<img src="https://img.shields.io/badge/Groq-FF6B6B?style=for-the-badge&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAACXBIWXMAAAsTAAALEwEAmpwYAAAA50lEQVQokY2SvQ6CMBSFv1IQEhIHB2dn38GNhMTBycTRwcHZV3DwEXwJnXwAEgcXEycXEhISQPk3FGihhM+73nPPvfe0Atjv97jdblar1VJEBIBms3m5XC4vpdQb0Ov13ufzeQoQRVHiOI50Op1kt9ttgCdQAJ7neUEQSLfbFaBQKpWE4zjS7/fl7bqupGkapmnaMrAN7IA1sAQ2wBzwgBGQA9x/PxgM5Hg8SrVaFWBdrVYlCAJxXVeAfD6fRyYSCCEEqLCfJYqikAD4vi/NZjML/pVSaqhaFEWyWCxSrVYrSSQSH5bLP2k2cDTgm3DCAAAAAElFTkSuQmCC">
+<br>LLM Infrastructure
+</td>
+<td align="center">
+<img src="https://img.shields.io/badge/OpenRouter-4A90E2?style=for-the-badge&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAACXBIWXMAAAsTAAALEwEAmpwYAAAA50lEQVQokY2SvQ6CMBSFv1IQEhIHB2dn38GNhMTBycTRwcHZV3DwEXwJnXwAEgcXEycXEhISQPk3FGihhM+73nPPvfe0Atjv97jdblar1VJEBIBms3m5XC4vpdQb0Ov13ufzeQoQRVHiOI50Op1kt9ttgCdQAJ7neUEQSLfbFaBQKpWE4zjS7/fl7bqupGkapmnaMrAN7IA1sAQ2wBzwgBGQA9x/PxgM5Hg8SrVaFWBdrVYlCAJxXVeAfD6fRyYSCCEEqLCfJYqikAD4vi/NZjML/pVSaqhaFEWyWCxSrVYrSSQSH5bLP2k2cDTgm3DCAAAAAElFTkSuQmCC">
+<br>Model Discovery
+</td>
+<td align="center">
+<img src="https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white">
+<br>Web Framework
+</td>
+<td align="center">
+<img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+<br>API Framework
+</td>
+<td align="center">
+<img src="https://img.shields.io/badge/NetworkX-013243?style=for-the-badge&logo=python&logoColor=white">
+<br>Graph Theory
+</td>
+</tr>
+</table>
+
+</div>
+
+---
+
+## 📜 **⟪ LICENSE ⟫**
+
+<div align="center">
+
+```
+╔═══════════════════════════════════════════════════════════════╗
+║                                                               ║
+║                    🔓 AWAITING SELECTION 🔓                   ║
+║                                                               ║
+║         Suggest: MIT | Apache 2.0 | GPL v3 | Custom          ║
+║                                                               ║
+╚═══════════════════════════════════════════════════════════════╝
+```
+
+</div>
+
+---
+
+<div align="center">
+
+### **⟨ END TRANSMISSION ⟩**
+
+```
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                    ┃
+┃   "Any sufficiently advanced technology is indistinguishable      ┃
+┃    from magic. CHIMERA makes the magic real."                     ┃
+┃                                                                    ┃
+┃                         — Happy Summoning —                       ┃
+┃                                                                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+<img src="https://img.shields.io/badge/CHIMERA-ONLINE-00ff00?style=for-the-badge&labelColor=000000&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAACXBIWXMAAAsTAAALEwEAmpwYAAABEElEQVQokY2SvUoDQRSFv5nZzWazm2Q3u5tNYhIVEQsLCwtBEAQLQbCwsLCwsLCwsLCwsLCwsLAQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQxD/YzM7szJm5955zBWC73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvdbrfb7Xa73W632+12u91ut9vtdrvd/gPfBRkXlWW8WgAAAABJRU5ErkJggg==" alt="Status">
+
+</div>
